@@ -1,12 +1,20 @@
 """Tests for dgbit_data service message models."""
 
 import sys
+from datetime import UTC
 from pathlib import Path
 
 SRC_DIR = Path(__file__).parent.parent / "src"
 sys.path.insert(0, str(SRC_DIR))
 
 from dgbit_data.models import ServiceRequest, ServiceResponse  # noqa: E402
+
+
+def test_service_messages_default_to_utc() -> None:
+    request = ServiceRequest(command="GET_KLINES")
+    response = ServiceResponse.ok(request.command, request.request_id)
+    assert request.timestamp.tzinfo is UTC
+    assert response.timestamp.tzinfo is UTC
 
 
 def test_service_response_fail_keeps_error_field():

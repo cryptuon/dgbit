@@ -5,7 +5,7 @@ Uses Parquet format for efficient columnar storage and fast queries.
 """
 
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -83,6 +83,7 @@ class CacheManager:
         # Update metadata
         meta_path = self._get_metadata_path(cache_path)
         file_size = cache_path.stat().st_size
+        last_updated = datetime.now(UTC)
         metadata = {
             "symbol": kline_data.symbol,
             "exchange": kline_data.exchange.value,
@@ -91,7 +92,7 @@ class CacheManager:
             "end_time": kline_data.end_time.isoformat(),
             "record_count": len(df),
             "file_size": file_size,
-            "last_updated": datetime.utcnow().isoformat(),
+            "last_updated": last_updated.isoformat(),
         }
         with open(meta_path, "w") as f:
             json.dump(metadata, f, indent=2)
@@ -107,7 +108,7 @@ class CacheManager:
             record_count=len(df),
             file_path=str(cache_path),
             file_size_bytes=file_size,
-            last_updated=datetime.utcnow(),
+            last_updated=last_updated,
             is_complete=False,
         )
 
