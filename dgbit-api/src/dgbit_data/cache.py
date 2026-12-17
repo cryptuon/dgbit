@@ -124,6 +124,9 @@ class CacheManager:
         """
         Retrieve kline data from cache.
 
+        Bounds are inclusive. Naive datetimes are treated as UTC; aware
+        datetimes are converted to UTC before filtering.
+
         Args:
             symbol: Trading pair symbol
             exchange: Exchange name
@@ -145,10 +148,10 @@ class CacheManager:
             df = pd.read_parquet(cache_path)
 
             # Filter by time range
-            if start_time:
-                df = df[df["timestamp"] >= start_time]
-            if end_time:
-                df = df[df["timestamp"] <= end_time]
+            if start_time is not None:
+                df = df[df["timestamp"] >= pd.to_datetime(start_time, utc=True)]
+            if end_time is not None:
+                df = df[df["timestamp"] <= pd.to_datetime(end_time, utc=True)]
 
             # Apply limit
             if len(df) > limit:
