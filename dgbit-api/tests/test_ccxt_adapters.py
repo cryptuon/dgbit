@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from unittest.mock import Mock
 
 import pytest
+from loguru import logger
 
 from dgbit_data.adapters import BinanceAdapter, CoinbaseAdapter, OKXAdapter
 from dgbit_data.adapters.base import ExchangeConfig, Interval
@@ -75,3 +76,24 @@ def test_klines_failure_returns_empty_data(adapter_client):
     assert result.interval == Interval.H1
     assert result.data == []
     client.fetch_ohlcv.assert_called_once()
+
+
+@pytest.mark.parametrize('adapter_client', [CoinbaseAdapter], indirect=True)
+@pytest.mark.parametrize('interval', [Interval.W1, Interval.MN1])
+def test_coinbase_unsupported_interval_returns_empty_data(adapter_client, interval):
+    adapter, client = adapter_client
+    client.fetch_ohlcv.return_value = [[1_700_000_000_000, 100.0, 110.0, 90.0, 105.0, 2.0]]
+    errors = []
+    sink = logger.add(errors.append, level='ERROR', format='{message}')
+    try:
+        result = adapter.get_klines('BTC/USD', interval)
+    finally:
+        logger.remove(sink)
+
+    client.fetch_ohlcv.assert_not_called()
+    assert result.symbol == 'BTC-USD'
+    assert result.exchange == adapter.exchange
+    assert result.interval == interval
+    assert result.data == []
+    assert len(errors) == 1
+    assert f'Unsupported Coinbase interval: {interval!r}' in errors[0]
