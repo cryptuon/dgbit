@@ -155,12 +155,6 @@ class CoinbaseAdapter(DataAdapter, ExecutionAdapter):
 
     # ==================== Data Methods ====================
 
-    # """
-    #     Note:
-    #         Coinbase uses granularities (60, 300, 900, 3600, etc.)
-    #         instead of standard intervals. Intervals without a granularity
-    #         (weekly and monthly) are logged as errors and return no candles.
-    # """
     def get_klines(
         self,
         symbol: str,
@@ -172,9 +166,11 @@ class CoinbaseAdapter(DataAdapter, ExecutionAdapter):
         """
         Fetch kline/candlestick data.
 
-        Note: (check the updated comment at the top of the function get_klines)
+        Note:
             Coinbase uses granularities (60, 300, 900, 3600, etc.)
-            instead of standard intervals.
+            instead of standard intervals. Weekly and monthly intervals have
+            no granularity: the ValueError raised for them is caught and
+            logged here, and an empty KlineData is returned.
 
         Args:
             symbol: Trading pair (e.g., "BTC-USD")
@@ -198,7 +194,7 @@ class CoinbaseAdapter(DataAdapter, ExecutionAdapter):
             Interval.H4: 14400,
             Interval.D1: 86400,
         }
-
+      
         try:
             # Normalize symbol (Coinbase uses BTC-USD format)
             if "/" in symbol:
