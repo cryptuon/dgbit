@@ -248,6 +248,33 @@ metadata until every batch succeeds. If a fetch or staged write fails, the
 previous history stays in the cache. Incremental backfills save each
 successful batch as it arrives.
 
+### Backfill Bybit trade archives
+
+The public linear futures archive stores one gzip CSV per symbol per UTC day.
+Choose an inclusive date range and a candle interval of one day or shorter.
+
+```sh
+dgbit data backfill-archive --symbol BTCUSDT --start 2026-11-01 --end 2026-11-07 --interval 1
+```
+
+The command writes candles to the `futures/` subdirectory under `--cache-dir`,
+which defaults to `data/cache`. It stores source trades separately in
+`futures/trades/<symbol>/<day>.parquet`, with the original URL and archive
+filename in the Parquet metadata. Re-running a day replaces the raw file and
+merges candles by UTC open time. Empty buckets are omitted. Volume is summed
+in base units and turnover is summed in quote units.
+
+Review [Bybit's terms](https://www.bybit.com/en/terms-service) and the
+[historical data download page](https://www.bybit.com/en/derivative-activity/history-data)
+before downloading or redistributing market data. The repository's tests use
+synthetic data.
+
+For a manual comparison against public REST candles, run
+`python examples/check_bybit_archive_klines.py BTCUSDT 2026-11-01 --interval 1h`.
+The script checks identical candle opens, then checks OHLCV and turnover with
+relative tolerance `1e-6` and absolute tolerance `1e-8`. It uses public mainnet
+market data and requires no credentials.
+
 ### Importing Freqtrade downloads
 
 Import a Bybit directory from `freqtrade download-data` or pass one candle file.
