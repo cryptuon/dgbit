@@ -168,7 +168,9 @@ class CoinbaseAdapter(DataAdapter, ExecutionAdapter):
 
         Note:
             Coinbase uses granularities (60, 300, 900, 3600, etc.)
-            instead of standard intervals.
+            instead of standard intervals. Weekly and monthly intervals have
+            no granularity: the ValueError raised for them is caught and
+            logged here, and an empty KlineData is returned.
 
         Args:
             symbol: Trading pair (e.g., "BTC-USD")
@@ -192,12 +194,14 @@ class CoinbaseAdapter(DataAdapter, ExecutionAdapter):
             Interval.H4: 14400,
             Interval.D1: 86400,
         }
-        granularity = granularity_map.get(interval, 3600)
-
         try:
             # Normalize symbol (Coinbase uses BTC-USD format)
             if "/" in symbol:
                 symbol = symbol.replace("/", "-")
+            granularity = granularity_map.get(interval)
+            if granularity is None:
+                raise ValueError(f"Unsupported Coinbase interval: {interval!r}")
+
 
             # Build params
             params = {
