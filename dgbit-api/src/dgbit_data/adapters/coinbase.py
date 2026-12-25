@@ -198,7 +198,7 @@ class CoinbaseAdapter(DataAdapter, ExecutionAdapter):
             Interval.H4: 14400,
             Interval.D1: 86400,
         }
-      
+
         try:
             # Normalize symbol (Coinbase uses BTC-USD format)
             if "/" in symbol:
