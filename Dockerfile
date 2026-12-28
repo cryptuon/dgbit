@@ -4,7 +4,7 @@
 # ============================================
 # Stage 1: Python dependencies
 # ============================================
-FROM python:3.11-slim AS python-deps
+FROM python:3.15-slim AS python-deps
 
 WORKDIR /app
 
@@ -27,7 +27,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip && \
 # ============================================
 # Stage 2: Production image
 # ============================================
-FROM python:3.11-slim AS production
+FROM python:3.15-slim AS production
 
 LABEL maintainer="Dipankar Sarkar <25072+dipankar@users.noreply.github.com>"
 LABEL description="dgbit - Algorithmic Trading Framework for Bybit"
