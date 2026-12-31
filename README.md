@@ -39,8 +39,8 @@ Alpha (December 2026). What works is verified by the offline test suite (`pytest
 
 | | |
 |---|---|
-| **Works** | Backtester and Plotly reports; built-in strategies and the strategy registry; Bybit V5 market data (klines, tickers, instruments) through pybit 5.x; Bybit V5 order, balance and position calls in `dgbit_data.adapters.bybit` (tested against mocked pybit, not a live account); paper sessions (`dgbit paper run`) with simulated fills; FastAPI job API, WebSocket streams and the NNG service bus primitives |
-| **In progress** | `dgbit_services/execution.py` still uses the pre-V5 pybit API and needs porting to the V5 adapter; [per-order quantity and notional limits](documentation/docs/api/rest-api.md#order-limits) exist but are off by default and do not track portfolio exposure; the REST API has no authentication and CORS allows any origin, so run it on localhost only; Binance, OKX and Coinbase adapters (via ccxt) are lightly tested |
+| **Works** | Backtester and Plotly reports; built-in strategies and the strategy registry; Bybit V5 market data (klines, tickers, instruments) through pybit 5.x; Bybit V5 order, balance and position calls in `dgbit_data.adapters.bybit` (tested against mocked pybit, not a live account); paper sessions (`dgbit paper run`) with simulated fills; FastAPI job API, operator-token protection for execution routes and WebSocket streams, and the NNG service bus primitives |
+| **In progress** | `dgbit_services/execution.py` still uses the pre-V5 pybit API and needs porting to the V5 adapter; [per-order quantity and notional limits](documentation/docs/api/rest-api.md#order-limits) exist but are off by default and do not track portfolio exposure; the remaining REST routes are accessible without a token, so keep the API on localhost; Binance, OKX and Coinbase adapters (via ccxt) are lightly tested |
 | **Planned** | Backtest/live parity with real exchanges, reconciliation and risk limits; see [ROADMAP.md](ROADMAP.md) |
 
 Stay on Bybit testnet until the in-progress items are closed. `BYBIT_TESTNET` defaults to `true` and controls the API worker, direct fetchers and service defaults; explicit constructor arguments or service `--testnet`/`--mainnet` flags override it. Do not configure API keys that can trade real funds.
@@ -109,7 +109,7 @@ Data flows from Bybit (or local CSV files) into a strategy, which is either back
 | Claude Code / Codex plugin and read-only `dgbit-mcp` server | ✅ | [Coding agents](documentation/docs/guides/coding-agents.md) |
 | Vue 3 dashboard | 🚧 (no UI tests yet) | [`dgbit-ui/`](dgbit-ui/) |
 | Live execution service on Bybit V5 | 🚧 | [Live trading](documentation/docs/guides/live-trading.md) |
-| API authentication, reconciliation, portfolio risk limits | 📋 | [ROADMAP.md](ROADMAP.md) |
+| Reconciliation and portfolio risk limits | 📋 | [ROADMAP.md](ROADMAP.md) |
 
 ## Quick start
 
@@ -138,7 +138,7 @@ python examples/01_backtest_from_csv.py
 
 Use a single-symbol CSV with `timestamp,open,high,low,close,volume` and ISO 8601 timestamps (naive times are treated as UTC). Set `--symbol` to label the trades. Omit `--data` to fetch Bybit testnet candles with `--interval` and `--limit`. The JSON report includes metrics, trades, the equity curve and configuration; an infinite profit factor is written as `null`. See [`examples/`](examples/README.md) for all four scripts.
 
-Start the API (localhost only; it has no authentication):
+Start the API on localhost. Set `API_ACCESS_TOKEN` to enable authenticated execution and WebSocket access. See [API access](documentation/docs/api/rest-api.md#api-access).
 
 ```bash
 dgbit-api --host 127.0.0.1 --port 8000
@@ -304,14 +304,20 @@ strategy_registry.register(MyMomentumStrategy)
 
 ### WebSocket events
 
-Connect before submitting a backtest to follow its status.
+Set `API_ACCESS_TOKEN` in the API process and enter it in the dashboard's API
+access form to connect. If using a browser client directly, send the token as
+the first message and wait for `authenticated` before submitting a backtest.
 
 ```javascript
-const ws = new WebSocket('ws://localhost:8000/api/ws/events');
-ws.onmessage = ({ data }) => {
-  const { type, payload } = JSON.parse(data);
-  if (type.startsWith('job.')) console.log(type, payload.job_id, payload.status);
-};
+function monitorJobs(token) {
+  const ws = new WebSocket('ws://localhost:8000/api/ws/events');
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'authenticate', token }));
+  ws.onmessage = ({ data }) => {
+    const { type, payload } = JSON.parse(data);
+    if (type.startsWith('job.')) console.log(type, payload.job_id, payload.status);
+  };
+  return ws;
+}
 ```
 
 The stream emits `job.created`, `job.started`, `job.completed`, `job.failed` and `job.cancelled`. To follow one job, connect to `/api/ws/jobs/{job_uuid}`. Use `GET /api/jobs/{job_uuid}` for results, error details or the latest state after reconnecting. Simulated paper fills are relayed read-only on `/api/ws/paper`. See the [WebSocket reference](documentation/docs/api/websocket.md) for the message format and delivery limits.
