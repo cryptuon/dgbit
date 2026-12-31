@@ -39,8 +39,8 @@ Alpha (December 2026). What works is verified by the offline test suite (`pytest
 
 | | |
 |---|---|
-| **Works** | Backtester and Plotly reports; built-in strategies and the strategy registry; Bybit V5 market data (klines, tickers, instruments) through pybit 5.x; Bybit V5 order, balance and position calls in `dgbit_data.adapters.bybit` (tested against mocked pybit, not a live account); paper sessions (`dgbit paper run`) with simulated fills; FastAPI job API, WebSocket streams and the NNG service bus primitives |
-| **In progress** | `dgbit_services/execution.py` still uses the pre-V5 pybit API and needs porting to the V5 adapter; [per-order quantity and notional limits](documentation/docs/api/rest-api.md#order-limits) exist but are off by default and do not track portfolio exposure; the REST API has no authentication and CORS allows any origin, so run it on localhost only; Binance, OKX and Coinbase adapters (via ccxt) are lightly tested |
+| **Works** | Backtester and Plotly reports; built-in strategies and the strategy registry; Bybit V5 market data (klines, tickers, instruments) through pybit 5.x; Bybit V5 order, balance and position calls in `dgbit_data.adapters.bybit` (tested against mocked pybit); the execution service delegates order submission, queries, cancellation requests, balances and linear positions to that adapter; paper sessions (`dgbit paper run`) with simulated fills; FastAPI job API, WebSocket streams and the NNG service bus primitives |
+| **In progress** | live accounts remain unverified; refresh individual orders to confirm cancellations and fills, since the order list uses the local cache; [per-order quantity and notional limits](documentation/docs/api/rest-api.md#order-limits) exist but are off by default and do not track portfolio exposure; the REST API has no authentication and CORS allows any origin, so run it on localhost only; Binance, OKX and Coinbase adapters (via ccxt) are lightly tested |
 | **Planned** | Backtest/live parity with real exchanges, reconciliation and risk limits; see [ROADMAP.md](ROADMAP.md) |
 
 Stay on Bybit testnet until the in-progress items are closed. `BYBIT_TESTNET` defaults to `true` and controls the API worker, direct fetchers and service defaults; explicit constructor arguments or service `--testnet`/`--mainnet` flags override it. Do not configure API keys that can trade real funds.
@@ -94,7 +94,7 @@ flowchart LR
     style exec stroke-dasharray: 5 5
 ```
 
-Data flows from Bybit (or local CSV files) into a strategy, which is either backtested or run in a paper session. The API schedules backtests on a worker and streams `job.*` and paper `trade.*` events over WebSockets. Real order execution sits behind the service bus, defaults to testnet and is still being ported to the V5 API (dashed).
+Data flows from Bybit (or local CSV files) into a strategy, which is either backtested or run in a paper session. The API schedules backtests on a worker and streams `job.*` and paper `trade.*` events over WebSockets. The execution service defaults to simulation. Its experimental Bybit path delegates to the V5 adapter behind the service bus (dashed), with testnet enabled by default.
 
 ## Features
 
@@ -108,7 +108,7 @@ Data flows from Bybit (or local CSV files) into a strategy, which is either back
 | REST API, job WebSocket and paper WebSocket | ✅ | [REST API](https://docs.cryptuon.com/dgbit/api/rest-api/) |
 | Claude Code / Codex plugin and read-only `dgbit-mcp` server | ✅ | [Coding agents](documentation/docs/guides/coding-agents.md) |
 | Vue 3 dashboard | 🚧 (no UI tests yet) | [`dgbit-ui/`](dgbit-ui/) |
-| Live execution service on Bybit V5 | 🚧 | [Live trading](documentation/docs/guides/live-trading.md) |
+| Bybit V5 execution service (mock-tested) | 🚧 | [Live trading](documentation/docs/guides/live-trading.md) |
 | API authentication, reconciliation, portfolio risk limits | 📋 | [ROADMAP.md](ROADMAP.md) |
 
 ## Quick start
